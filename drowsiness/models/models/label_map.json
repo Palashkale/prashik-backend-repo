@@ -1,0 +1,13 @@
+{
+  "binary_mapping": {
+    "0": "awake",
+    "1": "drowsy"
+  },
+  "drowsy_set": [
+    "combined",
+    "eyes_closed",
+    "eyes_partial",
+    "head_nod",
+    "yawn"
+  ]
+}

@@ -1,0 +1,62 @@
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+import joblib
+
+df = pd.read_csv("new_behavior_dataset_50k.csv")
+
+def extract_features_window(w):
+    w = np.array(w)
+    ax, ay, az = w[:,0], w[:,1], w[:,2]
+    gx, gy, gz = w[:,3], w[:,4], w[:,5]
+
+    ax_mean, ay_mean, az_mean = ax.mean(), ay.mean(), az.mean()
+    ax_std, ay_std, az_std = ax.std(), ay.std(), az.std()
+
+    gx_mean, gy_mean, gz_mean = gx.mean(), gy.mean(), gz.mean()
+    gx_std, gy_std, gz_std = gx.std(), gy.std(), gz.std()
+
+    ax_smooth = np.mean(np.diff(ax, prepend=ax[0]))
+    ay_smooth = np.mean(np.diff(ay, prepend=ay[0]))
+    az_smooth = np.mean(np.diff(az, prepend=az[0]))
+
+    jerk = np.mean(np.diff(ax))
+
+    return [
+        ax_mean, ay_mean, az_mean,
+        ax_std, ay_std, az_std,
+        gx_mean, gy_mean, gz_mean,
+        gx_std, gy_std, gz_std,
+        ax_smooth, ay_smooth, az_smooth,
+        jerk
+    ]
+
+features = []
+labels = []
+
+for i in range(0, len(df) - 8, 8):
+    window = df.iloc[i:i+8][["Ax","Ay","Az","Gx","Gy","Gz"]].values
+    feat = extract_features_window(window)
+    features.append(feat)
+    labels.append(df.iloc[i]["Label"])
+
+columns = [
+    "ax_mean","ay_mean","az_mean",
+    "ax_std","ay_std","az_std",
+    "gx_mean","gy_mean","gz_mean",
+    "gx_std","gy_std","gz_std",
+    "ax_smooth","ay_smooth","az_smooth",
+    "jerk"
+]
+
+feat_df = pd.DataFrame(features, columns=columns)
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(feat_df)
+
+model = RandomForestClassifier(n_estimators=180, max_depth=12)
+model.fit(X_scaled, labels)
+
+joblib.dump((model, scaler), "driver_behavior_model.pkl")
+print("Model trained and saved.")
